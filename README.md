@@ -1,5 +1,17 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Deployment configuration
+
+Set these variables in the Railway backend service before posting properties:
+
+- `MONGODB_URI`: MongoDB connection string
+- `JWT_SECRET`: long random secret used for authentication
+- `IMAGEKIT_PRIVATE_KEY`: ImageKit private API key used for property uploads
+
+The backend validates these variables at startup, so Railway will show a deployment error instead of serving a partly working API when one is missing.
+
+For the Hostinger Next.js deployment, set `NEXT_PUBLIC_API_URL` at build time to the Railway API URL, for example `https://trecom-production.up.railway.app/api`, and rebuild the site. Property images are stored in ImageKit and only their URLs are stored in MongoDB.
+
 ## Getting Started with this
 
 First, run the development server:

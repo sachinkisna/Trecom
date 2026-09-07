@@ -37,7 +37,10 @@ function errorHandler(err, req, res, next) {
 
   if (err.name === "MulterError") {
     statusCode = 400;
-    message = err.message;
+    message =
+      err.code === "LIMIT_FILE_SIZE"
+        ? "Each image must be 6 MB or smaller"
+        : err.message;
   }
 
   res.status(statusCode).json({

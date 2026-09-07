@@ -4,6 +4,13 @@ function getImageKitPrivateKey() {
   return process.env.IMAGEKIT_PRIVATE_KEY || null;
 }
 
+function imageKitError(message, cause) {
+  const error = new Error(message);
+  error.statusCode = 502;
+  if (cause) error.cause = cause;
+  return error;
+}
+
 function safeFileName(file) {
   const original = String(file.originalname || "property-image.jpg");
   const rawExtension = original.includes(".") ? original.slice(original.lastIndexOf(".")).toLowerCase() : ".jpg";
@@ -24,7 +31,9 @@ async function uploadImage(file) {
   const privateKey = getImageKitPrivateKey();
 
   if (!privateKey) {
-    return `data:${mimeType};base64,${base64Data}`;
+    throw imageKitError(
+      "Image upload is not configured. Set IMAGEKIT_PRIVATE_KEY in the Railway backend environment."
+    );
   }
 
   const fileName = safeFileName(file);
@@ -47,14 +56,15 @@ async function uploadImage(file) {
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok || !data.url) {
-      console.warn("ImageKit upload warning:", data.message || response.statusText);
-      return `data:${mimeType};base64,${base64Data}`;
+      throw imageKitError(
+        `ImageKit upload failed: ${data.message || response.statusText || "unknown error"}`
+      );
     }
 
     return data.url;
   } catch (err) {
-    console.warn("ImageKit upload error:", err.message);
-    return `data:${mimeType};base64,${base64Data}`;
+    if (err.statusCode) throw err;
+    throw imageKitError("Could not reach ImageKit while uploading the property images.", err);
   }
 }
 
