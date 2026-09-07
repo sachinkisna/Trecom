@@ -1,4 +1,5 @@
 const crypto = require("crypto");
+const bcrypt = require("bcryptjs");
 const mongoose = require("mongoose");
 const Property = require("../models/Property");
 const User = require("../models/User");
@@ -79,15 +80,17 @@ async function resolveOwner(req) {
   const fallbackEmail = emailRaw || `owner.${cleanPhone || uniqueTag}.${Date.now()}@trecom.ai`;
   const fallbackPhone = phone || `+91${Math.floor(1000000000 + Math.random() * 9000000000)}`;
 
-  const owner = await User.create({
+  const ownerData = {
     name: name || "Property Owner",
     email: fallbackEmail,
     phone: fallbackPhone,
-    password: `${crypto.randomBytes(18).toString("hex")}Aa1!`,
+    password: await bcrypt.hash(`${crypto.randomBytes(18).toString("hex")}Aa1!`, 12),
     role: "owner",
-  });
+    createdAt: new Date(),
+  };
+  const result = await User.collection.insertOne(ownerData);
 
-  return owner;
+  return User.hydrate({ ...ownerData, _id: result.insertedId });
 }
 
 async function queryProperties(req, res, next) {
