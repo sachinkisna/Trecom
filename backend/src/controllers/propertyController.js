@@ -60,33 +60,32 @@ async function resolveOwner(req) {
   if (req.user) return req.user;
 
   const name = String(req.body.contactName || req.body.name || "Property Owner").trim();
-  const phone = String(req.body.contactPhone || req.body.phone || "9999999999").trim();
+  const phoneRaw = String(req.body.contactPhone || req.body.phone || "").trim();
   const emailRaw = String(req.body.email || "").trim().toLowerCase();
 
-  if (!name || !phone) {
-    const error = new Error(
-      "Please log in, or provide your name and phone to list a property."
-    );
-    error.statusCode = 400;
-    throw error;
+  const cleanPhone = phoneRaw.replace(/\D/g, "");
+  const phone = cleanPhone ? (phoneRaw.startsWith("+") ? phoneRaw : `+91${cleanPhone}`) : undefined;
+
+  const query = [];
+  if (emailRaw) query.push({ email: emailRaw });
+  if (phone) query.push({ phone });
+
+  if (query.length > 0) {
+    const existing = await User.findOne({ $or: query });
+    if (existing) return existing;
   }
 
-  const email =
-    emailRaw || `listing.${phone.replace(/\D/g, "")}@listings.trecom.local`;
+  const uniqueTag = crypto.randomBytes(4).toString("hex");
+  const fallbackEmail = emailRaw || `owner.${cleanPhone || uniqueTag}.${Date.now()}@trecom.ai`;
+  const fallbackPhone = phone || `+91${Math.floor(1000000000 + Math.random() * 9000000000)}`;
 
-  let owner = await User.findOne({
-    $or: [{ email }, { phone }],
+  const owner = await User.create({
+    name: name || "Property Owner",
+    email: fallbackEmail,
+    phone: fallbackPhone,
+    password: `${crypto.randomBytes(18).toString("hex")}Aa1!`,
+    role: "owner",
   });
-
-  if (!owner) {
-    owner = await User.create({
-      name,
-      email,
-      phone,
-      password: `${crypto.randomBytes(18).toString("hex")}Aa1`,
-      role: "owner",
-    });
-  }
 
   return owner;
 }

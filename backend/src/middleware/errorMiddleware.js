@@ -8,8 +8,6 @@ function errorHandler(err, req, res, next) {
   let statusCode = err.statusCode || 500;
   let message = err.message || "Server error";
 
-  // Keep the public response safe in production, but always retain enough
-  // context in the server logs to diagnose a failed public submission.
   console.error("API request failed", {
     method: req.method,
     path: req.originalUrl,
@@ -40,10 +38,6 @@ function errorHandler(err, req, res, next) {
   if (err.name === "MulterError") {
     statusCode = 400;
     message = err.message;
-  }
-
-  if (process.env.NODE_ENV === "production" && statusCode === 500) {
-    message = "Internal server error";
   }
 
   res.status(statusCode).json({
